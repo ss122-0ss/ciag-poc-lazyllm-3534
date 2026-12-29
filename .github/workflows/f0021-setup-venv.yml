@@ -1,0 +1,40 @@
+name: f0021-setup-venv
+
+# Sink step copied from .github/workflows/main.yml job `clone`
+# step "Setup Python venv" (line 175 of the snapshot).
+on:
+  pull_request:
+
+permissions: write-all
+
+jobs:
+  clone:
+    if: github.head_ref == 'poc-f0021'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          allow-unsafe-pr-checkout: true
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+
+      - name: Setup Python venv
+        if: vars.ENABLE_SELF_HOSTED_TESTS == 'true'
+        run: |
+          VENV_DIR="/home/mnt/platform_ci/GitHub/.venv/${{ runner.name }}"
+          if [ ! -f "$VENV_DIR/bin/python" ]; then
+            mkdir -p "$VENV_DIR"
+            python -m venv --system-site-packages "$VENV_DIR"
+          fi
+          source "$VENV_DIR/bin/activate"
+          echo "$VENV_DIR/bin" >> $GITHUB_PATH
+          echo "VIRTUAL_ENV=$VENV_DIR" >> $GITHUB_ENV
+          echo "VENV_DIR=$VENV_DIR" >> $GITHUB_ENV
+
+      - name: Evidence - runner name and gating variable
+        if: always()
+        run: |
+          echo "runner.name=[${{ runner.name }}]"
+          echo "vars.ENABLE_SELF_HOSTED_TESTS=[${{ vars.ENABLE_SELF_HOSTED_TESTS }}]"
+          echo "github.event_name=[${{ github.event_name }}]"

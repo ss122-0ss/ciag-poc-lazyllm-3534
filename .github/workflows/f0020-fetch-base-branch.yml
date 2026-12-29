@@ -1,0 +1,32 @@
+name: f0020-fetch-base-branch
+
+# Sink step copied from .github/workflows/main.yml job `clone`
+# step "Fetch base branch for PR" (line 170 of the snapshot).
+on:
+  pull_request:
+
+permissions: write-all
+
+jobs:
+  clone:
+    if: github.head_ref == 'poc-f0020'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          allow-unsafe-pr-checkout: true
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+
+      - name: Fetch base branch for PR
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch origin ${{ github.event.pull_request.base.ref }} --depth=1
+
+      - name: Evidence - expanded pull request refs
+        if: always()
+        run: |
+          echo "base.ref=[${{ github.event.pull_request.base.ref }}]"
+          echo "head.ref=[${{ github.event.pull_request.head.ref }}]"
+          echo "event_name=[${{ github.event_name }}]"
